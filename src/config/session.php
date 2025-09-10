@@ -18,6 +18,10 @@ return [
     |
     */
 
+    'domain' => env('SESSION_DOMAIN', '.surat.test'),
+    'secure' => env('SESSION_SECURE_COOKIE', true), // jika pakai HTTPS
+    'same_site' => 'lax', // atau 'none' + secure jika cross-site
+
     'driver' => env('SESSION_DRIVER', 'file'),
 
     /*

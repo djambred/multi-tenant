@@ -55,13 +55,13 @@ services:
 
       # === TENANT SUBDOMAINS ===
       # http → https
-      - "traefik.http.routers.surat-tenant-web.rule=HostRegexp(`{subdomain:.+}.surat.test`)"
+      - "traefik.http.routers.surat-tenant-web.rule=HostRegexp(`fasilkom.surat.test`)"
       - "traefik.http.routers.surat-tenant-web.entrypoints=web"
       - "traefik.http.routers.surat-tenant-web.middlewares=https-redirect"
       - "traefik.http.routers.surat-tenant-web.service=surat"
 
       # https
-      - "traefik.http.routers.surat-tenant.rule=HostRegexp(`{subdomain:.+}.surat.test`)"
+      - "traefik.http.routers.surat-tenant.rule=HostRegexp(`fasilkom.surat.test`)"
       - "traefik.http.routers.surat-tenant.entrypoints=websecure"
       - "traefik.http.routers.surat-tenant.tls=true"
       - "traefik.http.routers.surat-tenant.service=surat"

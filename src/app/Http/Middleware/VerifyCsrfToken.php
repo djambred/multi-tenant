@@ -12,6 +12,6 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        'livewire/*', // biarkan semua request Livewire bypass CSRF
     ];
 }
