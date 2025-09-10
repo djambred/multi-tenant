@@ -1,0 +1,4 @@
+tls:
+  certificates:
+    - certFile: /certs/wildcard.surat.test.crt
+      keyFile: /certs/wildcard.surat.test.key

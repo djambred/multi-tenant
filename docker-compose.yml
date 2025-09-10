@@ -1,0 +1,96 @@
+services:
+  traefik:
+    image: traefik:v3.2
+    container_name: surat_traefik
+    command:
+      - --api.dashboard=true
+      - --api.insecure=true   # hanya untuk dev/local
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.file.filename=/etc/traefik/traefik_dynamic.yml
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080"  # dashboard Traefik
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./nginx/ssl:/certs:ro
+      - ./traefik_dynamic.yml:/etc/traefik/traefik_dynamic.yml:ro
+    networks:
+      - appnet
+
+  nginx:
+    build:
+      context: ./nginx
+    container_name: surat_nginx
+    volumes:
+      - ./src:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+    depends_on:
+      - php
+    networks:
+      - appnet
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.surat.loadbalancer.server.port=80"
+
+      # Redirect middleware (http → https)
+      - "traefik.http.middlewares.https-redirect.redirectscheme.scheme=https"
+
+      # === MAIN DOMAIN ===
+      # http → https
+      - "traefik.http.routers.surat-web.rule=Host(`surat.test`)"
+      - "traefik.http.routers.surat-web.entrypoints=web"
+      - "traefik.http.routers.surat-web.middlewares=https-redirect"
+      - "traefik.http.routers.surat-web.service=surat"
+
+      # https
+      - "traefik.http.routers.surat-main.rule=Host(`surat.test`)"
+      - "traefik.http.routers.surat-main.entrypoints=websecure"
+      - "traefik.http.routers.surat-main.tls=true"
+      - "traefik.http.routers.surat-main.service=surat"
+
+      # === TENANT SUBDOMAINS ===
+      # http → https
+      - "traefik.http.routers.surat-tenant-web.rule=HostRegexp(`{subdomain:.+}.surat.test`)"
+      - "traefik.http.routers.surat-tenant-web.entrypoints=web"
+      - "traefik.http.routers.surat-tenant-web.middlewares=https-redirect"
+      - "traefik.http.routers.surat-tenant-web.service=surat"
+
+      # https
+      - "traefik.http.routers.surat-tenant.rule=HostRegexp(`{subdomain:.+}.surat.test`)"
+      - "traefik.http.routers.surat-tenant.entrypoints=websecure"
+      - "traefik.http.routers.surat-tenant.tls=true"
+      - "traefik.http.routers.surat-tenant.service=surat"
+
+
+  php:
+    build:
+      context: ./php
+    container_name: surat_php
+    volumes:
+      - ./src:/var/www/html
+    networks:
+      - appnet
+
+  db:
+    image: mariadb:10.11
+    container_name: surat_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: p455w0rd
+      MYSQL_DATABASE: central
+    volumes:
+      - ./db/data:/var/lib/mysql
+      - ./db/conf.d:/etc/mysql/conf.d
+    networks:
+      - appnet
+    ports:
+      - "13306:3306"
+
+networks:
+  appnet:
+    driver: bridge
